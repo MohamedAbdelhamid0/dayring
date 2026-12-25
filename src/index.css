@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0EB;
+  --bg-hover: #EAE7DF;
+  --border-subtle: #E5E2D9;
+  --border-strong: #CFCBC0;
+  --text-primary: #18181B;
+  --text-secondary: #57534E;
+  --text-muted: #8C877E;
+  --ring-track: #ECEAE2;
+  --ring-tick: #D1CEC4;
+  --ring-tick-major: #9E998E;
+  --accent-now: #E05D44;
+  --shadow-soft: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.04);
+  --shadow-modal: 0 20px 60px rgba(24, 24, 27, 0.14);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0C0C0E;
+  --bg-surface: #141417;
+  --bg-subtle: #1C1C21;
+  --bg-hover: #25252C;
+  --border-subtle: #26262D;
+  --border-strong: #3A3A44;
+  --text-primary: #F4F4F0;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --ring-track: #1D1D23;
+  --ring-tick: #32323B;
+  --ring-tick-major: #636370;
+  --accent-now: #F07157;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-now);
+  outline-offset: 2px;
+}
