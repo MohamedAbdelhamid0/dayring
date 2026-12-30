@@ -1,0 +1,17 @@
+{
+  "name": "Dayring — 24-Hour Radial Planner",
+  "short_name": "Dayring",
+  "description": "A calm, local-first 24-hour radial daily planner and 2027 year ring.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#18181B",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
