@@ -715,9 +715,24 @@ export default function App() {
             <ShieldCheck className="w-3.5 h-3.5" />
             100% local-first · Zero servers · Your data stays on your device
           </span>
-          <span className="font-mono-num">
-            Press N for new block · Ctrl+K for commands
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono-num hidden sm:inline">
+              N: new block · Ctrl+K: commands
+            </span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
+            <span>
+              Built by{' '}
+              <a
+                href="https://github.com/MohamedAbdelhamid0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 transition-opacity hover:opacity-80"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Mohamed Ahmed Abdelhamid
+              </a>
+            </span>
+          </div>
         </div>
       </footer>
 

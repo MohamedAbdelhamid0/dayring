@@ -64,11 +64,15 @@ Read [SECURITY.md](./SECURITY.md) for the full security model.
 
 ## Getting Started
 
-### Prerequisites
+### Use Offline as a Standalone Desktop & Mobile App (No Setup)
+
+Open the [Live Demo](https://mohamedabdelhamid0.github.io/dayring/) once and click **Install** (Chrome / Edge on Windows & macOS, or **Add to Home Screen** on iOS / Android). Dayring launches in its own standalone window and continues working **100% offline** even with Wi-Fi turned off.
+
+### Run Locally (`git clone`)
+
+#### Prerequisites
 
 - Node.js 20+ and npm
-
-### Run Locally
 
 ```bash
 git clone https://github.com/MohamedAbdelhamid0/dayring.git
