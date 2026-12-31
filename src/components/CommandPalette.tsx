@@ -204,7 +204,9 @@ export function CommandPalette({
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] p-4"
       style={{ backgroundColor: 'rgba(12, 12, 14, 0.45)', backdropFilter: 'blur(6px)' }}
-      onClick={onClose}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
         className="w-full max-w-lg rounded-2xl border overflow-hidden"

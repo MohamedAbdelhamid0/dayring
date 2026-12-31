@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Check, Pencil, Play, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Check, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import {
   CATEGORIES,
   CATEGORY_IDS,
@@ -17,6 +17,9 @@ interface TimelineSidebarProps {
   onSelectBlock: (id: string | null) => void;
   onToggleComplete: (id: string) => void;
   onEditBlock: (block: TimeBlock) => void;
+  onDeleteBlock: (id: string) => void;
+  onClearDay: () => void;
+  onQuickAddTitle: (title: string) => void;
   onStartFocus: (block: TimeBlock) => void;
   onOpenNewBlock: () => void;
 }
@@ -30,9 +33,14 @@ export function TimelineSidebar({
   onSelectBlock,
   onToggleComplete,
   onEditBlock,
+  onDeleteBlock,
+  onClearDay,
+  onQuickAddTitle,
   onStartFocus,
   onOpenNewBlock,
 }: TimelineSidebarProps) {
+  const [quickTitle, setQuickTitle] = useState('');
+
   const sortedBlocks = useMemo(
     () => [...blocks].sort((a, b) => a.startMinutes - b.startMinutes),
     [blocks]
@@ -49,16 +57,24 @@ export function TimelineSidebar({
     return { map, total };
   }, [blocks]);
 
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickTitle.trim();
+    if (!trimmed) return;
+    onQuickAddTitle(trimmed);
+    setQuickTitle('');
+  };
+
   return (
     <aside
-      className="flex flex-col rounded-2xl border p-5 h-full"
+      className="flex flex-col rounded-2xl border p-4 sm:p-5 h-full"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
         boxShadow: 'var(--shadow-soft)',
       }}
     >
-      <div className="mb-4 pb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="mb-4 pb-3.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
         <label
           htmlFor="daily-intention"
           className="block text-[11px] uppercase tracking-[0.16em] font-medium mb-1.5"
@@ -73,33 +89,72 @@ export function TimelineSidebar({
           value={intention}
           onChange={(e) => onChangeIntention(e.target.value)}
           placeholder="What makes today feel meaningful?"
-          className="w-full bg-transparent text-sm font-editorial italic outline-none placeholder:opacity-50"
+          className="w-full bg-transparent text-base sm:text-sm font-editorial italic outline-none placeholder:opacity-50"
           style={{ color: 'var(--text-primary)' }}
         />
       </div>
 
-      <div className="flex items-center justify-between mb-3">
+      <form onSubmit={handleQuickSubmit} className="flex items-center gap-2 mb-4">
+        <input
+          type="text"
+          maxLength={100}
+          value={quickTitle}
+          onChange={(e) => setQuickTitle(e.target.value)}
+          placeholder="Quick add a task..."
+          className="flex-1 rounded-xl border px-3 py-2 text-base sm:text-sm"
+          style={{
+            backgroundColor: 'var(--bg-canvas)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-primary)',
+          }}
+        />
+        <button
+          type="submit"
+          aria-label="Quick add task"
+          className="inline-flex items-center justify-center px-3 py-2.5 sm:py-2 rounded-xl text-xs font-medium cursor-pointer shrink-0 transition-opacity hover:opacity-90"
+          style={{
+            backgroundColor: 'var(--text-primary)',
+            color: 'var(--bg-canvas)',
+          }}
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      </form>
+
+      <div className="flex items-center justify-between mb-3 gap-2">
         <span
           className="text-[11px] uppercase tracking-[0.16em] font-medium"
           style={{ color: 'var(--text-muted)' }}
         >
           Schedule ({blocks.length})
         </span>
-        <button
-          type="button"
-          onClick={onOpenNewBlock}
-          className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-          style={{
-            backgroundColor: 'var(--bg-subtle)',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Add Block
-        </button>
+        <div className="flex items-center gap-1.5">
+          {blocks.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearDay}
+              className="text-xs font-medium px-2.5 py-1 rounded-lg transition-opacity hover:opacity-80 cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Clear Day
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenNewBlock}
+            className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Custom
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-2 pr-1 max-h-[420px]">
+      <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 max-h-[420px]">
         {sortedBlocks.length === 0 ? (
           <div
             className="rounded-xl border border-dashed p-6 text-center my-4"
@@ -107,7 +162,7 @@ export function TimelineSidebar({
           >
             <p className="text-sm font-medium mb-1">A clean slate</p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Drag on the 24-hour ring or press Ctrl+K to place your first block.
+              Type a task above, or tap anywhere on the 24-hour ring to schedule.
             </p>
           </div>
         ) : (
@@ -120,7 +175,7 @@ export function TimelineSidebar({
               <div
                 key={block.id}
                 onClick={() => onSelectBlock(isSelected ? null : block.id)}
-                className="group relative flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-all cursor-pointer"
+                className="group relative flex items-start gap-2.5 sm:gap-3 rounded-xl border px-3 py-2.5 transition-all cursor-pointer"
                 style={{
                   backgroundColor: isSelected ? 'var(--bg-subtle)' : 'transparent',
                   borderColor: isSelected ? 'var(--border-strong)' : 'var(--border-subtle)',
@@ -141,14 +196,14 @@ export function TimelineSidebar({
                     onToggleComplete(block.id);
                   }}
                   aria-label={block.completed ? 'Mark incomplete' : 'Mark complete'}
-                  className="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   style={{
                     borderColor: block.completed ? color : 'var(--border-strong)',
                     backgroundColor: block.completed ? color : 'transparent',
                     color: '#FFFFFF',
                   }}
                 >
-                  {block.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  {block.completed && <Check className="w-3 h-3 stroke-[3]" />}
                 </button>
 
                 <div className="flex-1 min-w-0">
@@ -174,10 +229,7 @@ export function TimelineSidebar({
                     >
                       {formatMinutes(block.startMinutes)} – {formatMinutes(block.endMinutes)}
                     </span>
-                    <span
-                      className="text-[11px]"
-                      style={{ color }}
-                    >
+                    <span className="text-[11px]" style={{ color }}>
                       {meta.label}
                     </span>
                   </div>
@@ -191,7 +243,7 @@ export function TimelineSidebar({
                   )}
                 </div>
 
-                <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -200,7 +252,7 @@ export function TimelineSidebar({
                     }}
                     title="Focus on this block"
                     aria-label="Start focus session"
-                    className="p-1.5 rounded-lg transition-colors cursor-pointer hover:opacity-80"
+                    className="p-2 rounded-lg transition-colors cursor-pointer hover:opacity-80"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     <Play className="w-3.5 h-3.5" />
@@ -213,10 +265,23 @@ export function TimelineSidebar({
                     }}
                     title="Edit block"
                     aria-label="Edit block"
-                    className="p-1.5 rounded-lg transition-colors cursor-pointer hover:opacity-80"
+                    className="p-2 rounded-lg transition-colors cursor-pointer hover:opacity-80"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteBlock(block.id);
+                    }}
+                    title="Delete block"
+                    aria-label="Delete block"
+                    className="p-2 rounded-lg transition-colors cursor-pointer hover:opacity-80"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

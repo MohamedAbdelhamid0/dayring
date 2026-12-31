@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Check, Pencil, Play, Trash2 } from 'lucide-react';
 import { CATEGORIES, ThemeMode, TimeBlock } from '../types/planner';
 import {
   angleToMinutes,
@@ -19,6 +20,9 @@ interface RadialClockProps {
   onSelectBlock: (id: string | null) => void;
   onQuickCreateRange: (startMinutes: number, endMinutes: number) => void;
   onStartFocus: (block: TimeBlock) => void;
+  onEditBlock: (block: TimeBlock) => void;
+  onToggleComplete: (id: string) => void;
+  onDeleteBlock: (id: string) => void;
 }
 
 const CENTER = 230;
@@ -35,20 +39,29 @@ export function RadialClock({
   onSelectBlock,
   onQuickCreateRange,
   onStartFocus,
+  onEditBlock,
+  onToggleComplete,
+  onDeleteBlock,
 }: RadialClockProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [dragRange, setDragRange] = useState<{ start: number; end: number } | null>(null);
   const dragOriginRef = useRef<number | null>(null);
+  const hasDraggedRef = useRef(false);
 
   const sortedBlocks = useMemo(
     () => [...blocks].sort((a, b) => a.startMinutes - b.startMinutes),
     [blocks]
   );
 
+  const selectedBlock = useMemo(
+    () => (selectedBlockId ? blocks.find((b) => b.id === selectedBlockId) ?? null : null),
+    [blocks, selectedBlockId]
+  );
+
   const activeBlock = useMemo(() => {
     if (hoveredId) return blocks.find((b) => b.id === hoveredId) ?? null;
-    if (selectedBlockId) return blocks.find((b) => b.id === selectedBlockId) ?? null;
+    if (selectedBlock) return selectedBlock;
     if (isToday) {
       return (
         blocks.find((b) => nowMinutes >= b.startMinutes && nowMinutes < b.endMinutes) ??
@@ -56,7 +69,7 @@ export function RadialClock({
       );
     }
     return null;
-  }, [blocks, hoveredId, selectedBlockId, isToday, nowMinutes]);
+  }, [blocks, hoveredId, selectedBlock, isToday, nowMinutes]);
 
   const totalPlannedMinutes = useMemo(
     () => blocks.reduce((acc, block) => acc + (block.endMinutes - block.startMinutes), 0),
@@ -88,6 +101,7 @@ export function RadialClock({
     event.currentTarget.setPointerCapture(event.pointerId);
     const clampedStart = Math.min(1425, start);
     dragOriginRef.current = clampedStart;
+    hasDraggedRef.current = false;
     setDragRange({ start: clampedStart, end: Math.min(1440, clampedStart + 60) });
   };
 
@@ -96,6 +110,9 @@ export function RadialClock({
     const current = getMinutesFromPointer(event.clientX, event.clientY);
     if (current === null) return;
     const origin = dragOriginRef.current;
+    if (Math.abs(current - origin) >= 15) {
+      hasDraggedRef.current = true;
+    }
     if (current >= origin) {
       const end = Math.max(origin + 15, Math.min(1440, current));
       setDragRange({ start: origin, end });
@@ -111,8 +128,12 @@ export function RadialClock({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    const finalRange = dragRange;
+    const origin = dragOriginRef.current;
+    const finalRange = hasDraggedRef.current
+      ? dragRange
+      : { start: origin, end: Math.min(1440, origin + 60) };
     dragOriginRef.current = null;
+    hasDraggedRef.current = false;
     setDragRange(null);
     if (finalRange && finalRange.end - finalRange.start >= 15) {
       onQuickCreateRange(finalRange.start, finalRange.end);
@@ -151,7 +172,7 @@ export function RadialClock({
 
   return (
     <div className="relative flex flex-col items-center justify-center w-full select-none">
-      <div className="relative w-full max-w-[460px] aspect-square">
+      <div className="relative w-full max-w-[360px] sm:max-w-[450px] aspect-square">
         <svg
           ref={svgRef}
           viewBox="0 0 460 460"
@@ -202,8 +223,8 @@ export function RadialClock({
             r={RING_RADIUS}
             fill="none"
             stroke="var(--ring-track)"
-            strokeWidth="34"
-            className="cursor-crosshair"
+            strokeWidth="36"
+            className="cursor-crosshair touch-none"
             onPointerDown={handleTrackPointerDown}
             onPointerMove={handleTrackPointerMove}
             onPointerUp={handleTrackPointerUp}
@@ -299,7 +320,7 @@ export function RadialClock({
         </svg>
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex flex-col items-center justify-center text-center px-10 max-w-[235px]">
+          <div className="flex flex-col items-center justify-center text-center px-8 max-w-[225px]">
             {dragRange ? (
               <>
                 <span
@@ -321,7 +342,7 @@ export function RadialClock({
             ) : activeBlock && activeCategory ? (
               <>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] font-medium mb-1.5"
+                  className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] font-medium mb-1"
                   style={{ color: activeColor }}
                 >
                   <span
@@ -330,25 +351,17 @@ export function RadialClock({
                   />
                   {activeCategory.label}
                 </span>
-                <p className="text-base font-semibold leading-snug line-clamp-2">
+                <p className="text-sm sm:text-base font-semibold leading-snug line-clamp-2">
                   {activeBlock.title}
                 </p>
                 <span
-                  className="font-mono-num text-xs mt-1.5"
+                  className="font-mono-num text-xs mt-1"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   {formatMinutes(activeBlock.startMinutes)} – {formatMinutes(activeBlock.endMinutes)}
                   {' · '}
                   {formatDuration(activeBlock.endMinutes - activeBlock.startMinutes)}
                 </span>
-                {activeBlock.completed && (
-                  <span
-                    className="text-[11px] mt-1 font-medium"
-                    style={{ color: activeColor }}
-                  >
-                    Completed
-                  </span>
-                )}
               </>
             ) : (
               <>
@@ -358,7 +371,7 @@ export function RadialClock({
                 >
                   {isToday ? 'Now' : 'Planned'}
                 </span>
-                <span className="font-mono-num text-4xl font-semibold tracking-tight">
+                <span className="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight">
                   {isToday ? formatMinutes(nowMinutes) : formatDuration(totalPlannedMinutes)}
                 </span>
                 <span
@@ -366,7 +379,7 @@ export function RadialClock({
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   {blocks.length === 0
-                    ? 'Drag ring to plan'
+                    ? 'Tap or drag ring'
                     : `${completedCount}/${blocks.length} done · ${formatDuration(totalPlannedMinutes)}`}
                 </span>
               </>
@@ -375,12 +388,69 @@ export function RadialClock({
         </div>
       </div>
 
-      <p
-        className="text-xs mt-1 tracking-wide"
-        style={{ color: 'var(--text-muted)' }}
-      >
-        Drag along the ring to block time · Double-click an arc to focus
-      </p>
+      {selectedBlock ? (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border px-3.5 py-2.5 w-full max-w-[440px]"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-strong)',
+            boxShadow: 'var(--shadow-soft)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => onStartFocus(selectedBlock)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl cursor-pointer"
+            style={{
+              backgroundColor: 'var(--text-primary)',
+              color: 'var(--bg-canvas)',
+            }}
+          >
+            <Play className="w-3.5 h-3.5" />
+            Focus
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleComplete(selectedBlock.id)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border cursor-pointer"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Check className="w-3.5 h-3.5" />
+            {selectedBlock.completed ? 'Undo' : 'Done'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onEditBlock(selectedBlock)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border cursor-pointer"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => onDeleteBlock(selectedBlock.id)}
+            aria-label="Delete selected block"
+            className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-xl cursor-pointer"
+            style={{ color: 'var(--accent-now)' }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : (
+        <p
+          className="text-xs mt-2 tracking-wide text-center"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Tap or drag the ring to add a block · Tap any colored arc to edit or focus
+        </p>
+      )}
     </div>
   );
 }

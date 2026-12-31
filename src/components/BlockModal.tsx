@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import {
   CATEGORIES,
@@ -30,7 +30,13 @@ const DURATION_PRESETS = [
   { label: '1h', minutes: 60 },
   { label: '1.5h', minutes: 90 },
   { label: '2h', minutes: 120 },
+  { label: '3h', minutes: 180 },
 ];
+
+function toTimeInputValue(minutes: number): string {
+  const safe = Math.max(0, Math.min(1439, Math.round(minutes)));
+  return formatMinutes(safe);
+}
 
 export function BlockModal({
   isOpen,
@@ -44,30 +50,39 @@ export function BlockModal({
 }: BlockModalProps) {
   const [title, setTitle] = useState('');
   const [startText, setStartText] = useState('09:00');
-  const [endText, setEndText] = useState('10:30');
+  const [endText, setEndText] = useState('10:00');
   const [category, setCategory] = useState<CategoryId>('deep');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  const pointerDownOnBackdropRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
     if (initialBlock) {
       setTitle(initialBlock.title);
-      setStartText(formatMinutes(initialBlock.startMinutes));
-      setEndText(formatMinutes(initialBlock.endMinutes));
+      setStartText(toTimeInputValue(initialBlock.startMinutes));
+      setEndText(
+        initialBlock.endMinutes === 1440
+          ? '23:59'
+          : toTimeInputValue(initialBlock.endMinutes)
+      );
       setCategory(initialBlock.category);
       setNotes(initialBlock.notes);
     } else if (initialRange) {
       setTitle('');
-      setStartText(formatMinutes(initialRange.startMinutes));
-      setEndText(formatMinutes(initialRange.endMinutes));
+      setStartText(toTimeInputValue(initialRange.startMinutes));
+      setEndText(
+        initialRange.endMinutes === 1440
+          ? '23:59'
+          : toTimeInputValue(initialRange.endMinutes)
+      );
       setCategory('deep');
       setNotes('');
     } else {
       setTitle('');
       setStartText('09:00');
-      setEndText('10:30');
+      setEndText('10:00');
       setCategory('deep');
       setNotes('');
     }
@@ -83,7 +98,8 @@ export function BlockModal({
   }, [isOpen, onClose]);
 
   const parsedStart = parseTimeInput(startText);
-  const parsedEnd = parseTimeInput(endText);
+  const parsedEndRaw = parseTimeInput(endText);
+  const parsedEnd = parsedEndRaw === 1439 ? 1440 : parsedEndRaw;
 
   const overlappingBlock = useMemo(() => {
     if (parsedStart === null || parsedEnd === null || parsedEnd <= parsedStart) {
@@ -103,8 +119,8 @@ export function BlockModal({
 
   const applyDuration = (minutes: number) => {
     const start = parsedStart ?? 540;
-    const end = Math.min(1440, start + minutes);
-    setEndText(formatMinutes(end));
+    const end = Math.min(1439, start + minutes);
+    setEndText(toTimeInputValue(end));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -115,7 +131,7 @@ export function BlockModal({
       return;
     }
     if (parsedStart === null || parsedEnd === null) {
-      setError('Use valid 24-hour times like 09:00 and 11:30.');
+      setError('Choose valid start and end times.');
       return;
     }
     if (parsedEnd <= parsedStart) {
@@ -137,30 +153,37 @@ export function BlockModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(12, 12, 14, 0.45)', backdropFilter: 'blur(6px)' }}
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      style={{ backgroundColor: 'rgba(12, 12, 14, 0.48)', backdropFilter: 'blur(6px)' }}
+      onPointerDown={(e) => {
+        pointerDownOnBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onPointerUp={(e) => {
+        if (pointerDownOnBackdropRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        pointerDownOnBackdropRef.current = false;
+      }}
     >
       <div
-        className="w-full max-w-md rounded-2xl border p-6"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border p-5 sm:p-6 max-h-[90dvh] overflow-y-auto"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
           boxShadow: 'var(--shadow-modal)',
         }}
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={initialBlock ? 'Edit time block' : 'New time block'}
       >
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold tracking-tight">
             {initialBlock ? 'Edit Block' : 'New Time Block'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors hover:opacity-80 cursor-pointer"
+            className="p-2 rounded-xl transition-colors hover:opacity-80 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
             aria-label="Close modal"
           >
@@ -185,7 +208,7 @@ export function BlockModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Deep work, reading, evening run..."
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors"
+              className="w-full rounded-xl border px-3.5 py-3 text-base sm:text-sm transition-colors"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-subtle)',
@@ -201,20 +224,27 @@ export function BlockModal({
                 className="block text-xs font-medium mb-1.5"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Start (24h)
+                Start
               </label>
               <input
                 id="block-start"
-                type="text"
-                inputMode="numeric"
+                type="time"
                 value={startText}
-                onChange={(e) => setStartText(e.target.value)}
-                placeholder="09:00"
-                className="w-full font-mono-num rounded-xl border px-3.5 py-2 text-sm"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setStartText(next);
+                  const nextMin = parseTimeInput(next);
+                  const curEnd = parseTimeInput(endText);
+                  if (nextMin !== null && curEnd !== null && curEnd <= nextMin) {
+                    setEndText(toTimeInputValue(Math.min(1439, nextMin + 60)));
+                  }
+                }}
+                className="w-full font-mono-num rounded-xl border px-3 py-2.5 text-base sm:text-sm"
                 style={{
                   backgroundColor: 'var(--bg-canvas)',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-primary)',
+                  colorScheme: theme,
                 }}
               />
             </div>
@@ -224,33 +254,32 @@ export function BlockModal({
                 className="block text-xs font-medium mb-1.5"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                End (24h)
+                End
               </label>
               <input
                 id="block-end"
-                type="text"
-                inputMode="numeric"
+                type="time"
                 value={endText}
                 onChange={(e) => setEndText(e.target.value)}
-                placeholder="10:30"
-                className="w-full font-mono-num rounded-xl border px-3.5 py-2 text-sm"
+                className="w-full font-mono-num rounded-xl border px-3 py-2.5 text-base sm:text-sm"
                 style={{
                   backgroundColor: 'var(--bg-canvas)',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-primary)',
+                  colorScheme: theme,
                 }}
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {DURATION_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => applyDuration(preset.minutes)}
-                  className="font-mono-num text-[11px] px-2.5 py-1 rounded-lg border transition-colors cursor-pointer"
+                  className="font-mono-num text-xs px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border-subtle)',
@@ -263,7 +292,7 @@ export function BlockModal({
             </div>
             {parsedStart !== null && parsedEnd !== null && parsedEnd > parsedStart && (
               <span
-                className="font-mono-num text-xs"
+                className="font-mono-num text-xs font-medium"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {formatDuration(parsedEnd - parsedStart)}
@@ -302,7 +331,7 @@ export function BlockModal({
                     key={id}
                     type="button"
                     onClick={() => setCategory(id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium border transition-all cursor-pointer"
                     style={{
                       backgroundColor: active ? soft : 'transparent',
                       borderColor: active ? color : 'var(--border-subtle)',
@@ -335,7 +364,7 @@ export function BlockModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="One key detail to keep in mind..."
-              className="w-full rounded-xl border px-3.5 py-2 text-sm resize-none"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-base sm:text-sm resize-none"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-subtle)',
@@ -358,10 +387,10 @@ export function BlockModal({
                   onDelete(initialBlock.id);
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl transition-opacity hover:opacity-80 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2.5 rounded-xl transition-opacity hover:opacity-80 cursor-pointer"
                 style={{ color: 'var(--accent-now)' }}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 Delete
               </button>
             ) : (
@@ -371,7 +400,7 @@ export function BlockModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="text-xs font-medium px-4 py-2 rounded-xl border cursor-pointer"
+                className="text-xs font-medium px-4 py-2.5 rounded-xl border cursor-pointer"
                 style={{
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-secondary)',
@@ -381,7 +410,7 @@ export function BlockModal({
               </button>
               <button
                 type="submit"
-                className="text-xs font-medium px-4 py-2 rounded-xl cursor-pointer transition-opacity hover:opacity-90"
+                className="text-xs font-medium px-5 py-2.5 rounded-xl cursor-pointer transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: 'var(--text-primary)',
                   color: 'var(--bg-canvas)',

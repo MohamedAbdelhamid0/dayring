@@ -72,15 +72,21 @@ export default function App() {
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    undo?: () => void;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
+  const showToast = useCallback((message: string, undo?: () => void) => {
+    setToast({ message, undo });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+    toastTimerRef.current = window.setTimeout(
+      () => setToast(null),
+      undo ? 5000 : 3200
+    );
   }, []);
 
   useEffect(() => {
@@ -217,14 +223,74 @@ export default function App() {
 
   const handleDeleteBlock = useCallback(
     (id: string) => {
+      const removed = currentDay.blocks.find((b) => b.id === id);
       updateCurrentDay((day) => ({
         ...day,
         blocks: day.blocks.filter((b) => b.id !== id),
       }));
       setSelectedBlockId((prev) => (prev === id ? null : prev));
-      showToast('Block removed');
+      if (removed) {
+        showToast(`Removed "${removed.title}"`, () => {
+          updateCurrentDay((day) => ({
+            ...day,
+            blocks: [...day.blocks, removed],
+          }));
+        });
+      }
     },
-    [updateCurrentDay, showToast]
+    [currentDay.blocks, updateCurrentDay, showToast]
+  );
+
+  const handleClearDay = useCallback(() => {
+    if (currentDay.blocks.length === 0) return;
+    const previousBlocks = [...currentDay.blocks];
+    updateCurrentDay((day) => ({
+      ...day,
+      blocks: [],
+    }));
+    setSelectedBlockId(null);
+    showToast('Day cleared', () => {
+      updateCurrentDay((day) => ({
+        ...day,
+        blocks: previousBlocks,
+      }));
+    });
+  }, [currentDay.blocks, updateCurrentDay, showToast]);
+
+  const handleQuickAddTitle = useCallback(
+    (title: string) => {
+      const sorted = [...currentDay.blocks].sort(
+        (a, b) => a.startMinutes - b.startMinutes
+      );
+      const baseStart = isToday
+        ? Math.min(1380, Math.ceil(nowMinutes / 30) * 30)
+        : 540;
+      let slotStart = baseStart;
+      for (const b of sorted) {
+        if (b.endMinutes <= slotStart) continue;
+        if (b.startMinutes >= slotStart + 60) break;
+        slotStart = Math.min(1380, Math.ceil(b.endMinutes / 15) * 15);
+      }
+      const slotEnd = Math.min(1440, slotStart + 60);
+      const lower = title.toLowerCase();
+      let category: CategoryId = 'deep';
+      if (/(sleep|nap|rest|unwind|recover)/.test(lower)) category = 'rest';
+      else if (/(gym|run|walk|workout|yoga|health|swim)/.test(lower)) category = 'health';
+      else if (/(design|write|art|music|create|video|sketch)/.test(lower)) category = 'creative';
+      else if (/(coffee|lunch|dinner|read|family|call|errand)/.test(lower)) category = 'life';
+
+      handleSaveBlock({
+        id: createId(),
+        title: title.slice(0, 100),
+        startMinutes: slotStart,
+        endMinutes: Math.max(slotStart + 15, slotEnd),
+        category,
+        completed: false,
+        notes: '',
+      });
+      showToast(`Added "${title}"`);
+    },
+    [currentDay.blocks, isToday, nowMinutes, handleSaveBlock, showToast]
   );
 
   const handleToggleBlockComplete = useCallback(
@@ -655,6 +721,13 @@ export default function App() {
                     setModalOpen(true);
                   }}
                   onStartFocus={(block) => setFocusBlockId(block.id)}
+                  onEditBlock={(block) => {
+                    setEditingBlock(block);
+                    setQuickRange(null);
+                    setModalOpen(true);
+                  }}
+                  onToggleComplete={handleToggleBlockComplete}
+                  onDeleteBlock={handleDeleteBlock}
                 />
               </div>
 
@@ -674,6 +747,9 @@ export default function App() {
                     setQuickRange(null);
                     setModalOpen(true);
                   }}
+                  onDeleteBlock={handleDeleteBlock}
+                  onClearDay={handleClearDay}
+                  onQuickAddTitle={handleQuickAddTitle}
                   onStartFocus={(block) => setFocusBlockId(block.id)}
                   onOpenNewBlock={() => {
                     setEditingBlock(null);
@@ -809,7 +885,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border text-xs font-medium"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full border text-xs font-medium"
           style={{
             backgroundColor: 'var(--text-primary)',
             color: 'var(--bg-canvas)',
@@ -817,7 +893,19 @@ export default function App() {
             boxShadow: 'var(--shadow-modal)',
           }}
         >
-          {toast}
+          <span>{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+              className="underline underline-offset-2 font-semibold cursor-pointer"
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>
