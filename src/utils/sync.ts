@@ -76,9 +76,11 @@ async function compressBytes(raw: Uint8Array): Promise<Uint8Array | null> {
   try {
     const stream = new CompressionStream('deflate-raw');
     const writer = stream.writable.getWriter();
-    await writer.write(new Uint8Array(raw));
-    await writer.close();
-    const buffer = await new Response(stream.readable).arrayBuffer();
+    const readPromise = new Response(stream.readable).arrayBuffer();
+    const writePromise = writer
+      .write(new Uint8Array(raw))
+      .then(() => writer.close());
+    const [buffer] = await Promise.all([readPromise, writePromise]);
     return new Uint8Array(buffer);
   } catch {
     return null;
@@ -90,8 +92,9 @@ async function decompressBytes(compressed: Uint8Array): Promise<Uint8Array | nul
   try {
     const stream = new DecompressionStream('deflate-raw');
     const writer = stream.writable.getWriter();
-    await writer.write(new Uint8Array(compressed));
-    await writer.close();
+    const writePromise = writer
+      .write(new Uint8Array(compressed))
+      .then(() => writer.close());
     const reader = stream.readable.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -107,6 +110,7 @@ async function decompressBytes(compressed: Uint8Array): Promise<Uint8Array | nul
         chunks.push(value);
       }
     }
+    await writePromise;
     const output = new Uint8Array(total);
     let offset = 0;
     for (const chunk of chunks) {
