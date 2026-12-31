@@ -6,6 +6,7 @@ import {
   Image as ImageIcon,
   Moon,
   Plus,
+  QrCode,
   Search,
   Sun,
   Upload,
@@ -32,6 +33,7 @@ interface CommandPaletteProps {
   onExportJson: () => void;
   onTriggerImport: () => void;
   onDownloadCard: () => void;
+  onOpenQrSync: () => void;
 }
 
 interface ParsedQuickBlock {
@@ -73,6 +75,7 @@ export function CommandPalette({
   onExportJson,
   onTriggerImport,
   onDownloadCard,
+  onOpenQrSync,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
 
@@ -119,6 +122,13 @@ export function CommandPalette({
         run: () => onToggleTheme(),
       },
       {
+        id: 'qr-sync',
+        label: 'Sync to phone via QR code',
+        hint: 'Zero-server transfer',
+        icon: QrCode,
+        run: () => onOpenQrSync(),
+      },
+      {
         id: 'share-card',
         label: 'Download daily summary card (PNG)',
         hint: 'Shareable visual',
@@ -155,6 +165,7 @@ export function CommandPalette({
       onJumpToday,
       onToggleTheme,
       onDownloadCard,
+      onOpenQrSync,
       onExportIcs,
       onExportJson,
       onTriggerImport,

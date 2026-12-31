@@ -37,6 +37,8 @@ Everything runs **100% locally in your browser**. No login wall, no cloud lock-i
 - **Calm Focus Mode** — Double-click any arc (or press play) to enter a distraction-free countdown timer with a gentle offline synthesized chime.
 - **Keyboard-First Command Palette (`Ctrl+K`)** — Add blocks naturally by typing `14:00-15:30 Deep Work`, toggle views, switch themes, or export in seconds.
 - **Shareable Daily Summary Card** — Generate a clean 1200x1200 PNG snapshot of your day's ring right in the browser.
+- **Zero-Server QR Phone Sync** — Click the QR icon on your laptop and scan with your phone to transfer your schedule and 2027 milestones directly via a compressed local URL hash (`#sync=`), with zero cloud servers or accounts.
+- **Full Offline PWA** — Installable as a standalone app on Windows, macOS, iOS, and Android with a same-origin Service Worker for offline use.
 - **Portable Data Ownership** — Export your day to Apple/Google Calendar (`.ics`) or download/restore full local backups (`.json`).
 - **Editorial Themes** — Switch seamlessly between **Paper Light** and **Obsidian Dark**.
 

@@ -6,7 +6,9 @@ import {
   Command,
   Download,
   Image as ImageIcon,
+  MonitorDown,
   Moon,
+  QrCode,
   ShieldCheck,
   Sun,
   Upload,
@@ -14,6 +16,7 @@ import {
 import { BlockModal } from './components/BlockModal';
 import { CommandPalette } from './components/CommandPalette';
 import { FocusOverlay } from './components/FocusOverlay';
+import { QrSyncModal } from './components/QrSyncModal';
 import { RadialClock } from './components/RadialClock';
 import { TimelineSidebar } from './components/TimelineSidebar';
 import { YearRing2027 } from './components/YearRing2027';
@@ -35,6 +38,7 @@ import {
   parseImportedState,
   savePlannerState,
 } from './utils/storage';
+import { mergeSyncedPayload, parseSyncFromHash } from './utils/sync';
 import {
   createId,
   formatDateKey,
@@ -42,6 +46,11 @@ import {
   getCurrentMinutes,
   shiftDateKey,
 } from './utils/time';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export default function App() {
   const [state, setState] = useState<PlannerState>(() => loadPlannerState());
@@ -59,7 +68,10 @@ export default function App() {
   } | null>(null);
   const [focusBlockId, setFocusBlockId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [qrSyncOpen, setQrSyncOpen] = useState(false);
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -88,6 +100,38 @@ export default function App() {
       setNowMinutes(getCurrentMinutes());
     }, 15000);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const syncFromHash = async () => {
+      if (!window.location.hash.startsWith('#sync=')) return;
+      const hash = window.location.hash;
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+      const parsed = await parseSyncFromHash(hash);
+      if (!parsed) {
+        showToast('Sync link could not be verified');
+        return;
+      }
+      setState((prev) => mergeSyncedPayload(prev, parsed));
+      setSelectedDateKey(parsed.day.dateKey);
+      setViewMode('day');
+      showToast('Synced schedule and 2027 milestones');
+    };
+    void syncFromHash();
+  }, [showToast]);
+
+  useEffect(() => {
+    const handleInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    return () =>
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
   }, []);
 
   useEffect(() => {
@@ -376,6 +420,42 @@ export default function App() {
             >
               <Command className="w-3.5 h-3.5" />
               <span className="font-mono-num text-[11px]">Ctrl K</span>
+            </button>
+
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await installPrompt.prompt();
+                  setInstallPrompt(null);
+                }}
+                title="Install Dayring app"
+                aria-label="Install Dayring app"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <MonitorDown className="w-3.5 h-3.5" />
+                Install
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setQrSyncOpen(true)}
+              title="Sync to phone via QR code"
+              aria-label="Sync to phone via QR code"
+              className="p-2 rounded-xl border transition-colors cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <QrCode className="w-4 h-4" />
             </button>
 
             <button
@@ -691,6 +771,16 @@ export default function App() {
           downloadSummaryCard(currentDay, state.theme);
           showToast('Summary card downloaded');
         }}
+        onOpenQrSync={() => setQrSyncOpen(true)}
+      />
+
+      <QrSyncModal
+        isOpen={qrSyncOpen}
+        day={currentDay}
+        milestones={state.milestones}
+        completedDays={state.completedDays}
+        theme={state.theme}
+        onClose={() => setQrSyncOpen(false)}
       />
 
       <FocusOverlay
