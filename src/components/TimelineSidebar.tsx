@@ -19,6 +19,7 @@ interface TimelineSidebarProps {
   onEditBlock: (block: TimeBlock) => void;
   onDeleteBlock: (id: string) => void;
   onClearDay: () => void;
+  onLoadSampleDay: () => void;
   onQuickAddTitle: (title: string) => void;
   onStartFocus: (block: TimeBlock) => void;
   onOpenNewBlock: () => void;
@@ -35,6 +36,7 @@ export function TimelineSidebar({
   onEditBlock,
   onDeleteBlock,
   onClearDay,
+  onLoadSampleDay,
   onQuickAddTitle,
   onStartFocus,
   onOpenNewBlock,
@@ -161,9 +163,21 @@ export function TimelineSidebar({
             style={{ borderColor: 'var(--border-strong)' }}
           >
             <p className="text-sm font-medium mb-1">A clean slate</p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
               Type a task above, or tap anywhere on the 24-hour ring to schedule.
             </p>
+            <button
+              type="button"
+              onClick={onLoadSampleDay}
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-xl border transition-colors cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              Try Sample Day
+            </button>
           </div>
         ) : (
           sortedBlocks.map((block) => {

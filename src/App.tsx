@@ -34,6 +34,7 @@ import {
   exportStateAsJson,
 } from './utils/export';
 import {
+  createStarterBlocks,
   loadPlannerState,
   parseImportedState,
   savePlannerState,
@@ -256,6 +257,15 @@ export default function App() {
       }));
     });
   }, [currentDay.blocks, updateCurrentDay, showToast]);
+
+  const handleLoadSampleDay = useCallback(() => {
+    updateCurrentDay((day) => ({
+      ...day,
+      intention: day.intention || 'Protect quiet morning hours for meaningful work',
+      blocks: createStarterBlocks(),
+    }));
+    showToast('Sample day loaded');
+  }, [updateCurrentDay, showToast]);
 
   const handleQuickAddTitle = useCallback(
     (title: string) => {
@@ -749,6 +759,7 @@ export default function App() {
                   }}
                   onDeleteBlock={handleDeleteBlock}
                   onClearDay={handleClearDay}
+                  onLoadSampleDay={handleLoadSampleDay}
                   onQuickAddTitle={handleQuickAddTitle}
                   onStartFocus={(block) => setFocusBlockId(block.id)}
                   onOpenNewBlock={() => {

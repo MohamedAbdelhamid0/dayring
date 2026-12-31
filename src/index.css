@@ -41,9 +41,8 @@
 }
 
 html,
-body,
-#root {
-  height: 100%;
+body {
+  min-height: 100%;
   margin: 0;
   padding: 0;
   background-color: var(--bg-canvas);
@@ -52,6 +51,30 @@ body,
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 200ms ease, color 200ms ease;
+}
+
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(217, 107, 79, 0.09) 0%, transparent 44%),
+    radial-gradient(circle at 86% 24%, rgba(59, 110, 196, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 54% 92%, rgba(77, 143, 116, 0.08) 0%, transparent 46%),
+    radial-gradient(rgba(24, 24, 27, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(94, 143, 230, 0.12) 0%, transparent 44%),
+    radial-gradient(circle at 86% 24%, rgba(232, 130, 103, 0.09) 0%, transparent 42%),
+    radial-gradient(circle at 54% 92%, rgba(101, 176, 144, 0.08) 0%, transparent 46%),
+    radial-gradient(rgba(244, 244, 240, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
 }
 
 .font-mono-num {

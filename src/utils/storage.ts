@@ -1,11 +1,10 @@
 import {
-  DayData,
   PlannerState,
   plannerStateSchema,
   TimeBlock,
   YearMilestone,
 } from '../types/planner';
-import { createId, formatDateKey } from './time';
+import { createId } from './time';
 
 const STORAGE_KEY = 'dayring.state.v1';
 const MAX_IMPORT_BYTES = 512 * 1024;
@@ -99,25 +98,16 @@ export function createStarterMilestones(): YearMilestone[] {
 }
 
 export function createDefaultState(): PlannerState {
-  const todayKey = formatDateKey(new Date());
   const prefersDark =
     typeof window !== 'undefined' &&
     window.matchMedia &&
     window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-  const starterDay: DayData = {
-    dateKey: todayKey,
-    intention: 'Protect quiet morning hours for meaningful work',
-    blocks: createStarterBlocks(),
-  };
-
   return {
     version: 1,
     theme: prefersDark ? 'dark' : 'light',
-    days: {
-      [todayKey]: starterDay,
-    },
-    milestones: createStarterMilestones(),
+    days: {},
+    milestones: [],
     completedDays: [],
   };
 }
